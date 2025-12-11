@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}QR Verification - Food Service{% endblock %}
+
+{% block content %}
+<div class="verifier-login-page">
+    <div class="verifier-login-box">
+        <h2>🔐 Verifier Login</h2>
+        <p>Food Verification System</p>
+        
+        <form method="POST">
+            <div class="form-group">
+                <label for="verifier_id">Verifier ID:</label>
+                <input type="text" id="verifier_id" name="verifier_id" required placeholder="e.g., V001">
+            </div>
+            
+            <div class="form-group">
+                <label for="pin">PIN:</label>
+                <input type="password" id="pin" name="pin" maxlength="4" required placeholder="Enter PIN">
+            </div>
+            
+            <button type="submit" class="btn btn-primary">Login</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.verifier-login-page {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 80vh;
+}
+
+.verifier-login-box {
+    background: white;
+    padding: 40px;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    text-align: center;
+    width: 100%;
+    max-width: 400px;
+}
+
+.verifier-login-box h2 {
+    color: #333;
+    margin-bottom: 10px;
+}
+
+.verifier-login-box p {
+    color: #666;
+    margin-bottom: 30px;
+}
+
+.verifier-login-box .form-group {
+    margin-bottom: 20px;
+    text-align: left;
+}
+
+.verifier-login-box label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+    color: #333;
+}
+
+.verifier-login-box input {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    font-size: 16px;
+    box-sizing: border-box;
+}
+
+.verifier-login-box input:focus {
+    outline: none;
+    border-color: #4CAF50;
+    box-shadow: 0 0 5px rgba(76, 175, 80, 0.3);
+}
+</style>
+{% endblock %}

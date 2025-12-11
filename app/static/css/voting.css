@@ -1,0 +1,200 @@
+/* Voting page - Polaroid card styles */
+
+.voting-page {
+    animation: fadeIn 0.5s ease-out;
+}
+
+.voting-page h2 {
+    text-align: center;
+    color: #333;
+    margin-bottom: 10px;
+    font-size: 32px;
+}
+
+.voting-page > p {
+    text-align: center;
+    color: #666;
+    margin-bottom: 40px;
+    font-size: 16px;
+}
+
+.polaroid-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 30px;
+    padding: 20px 0;
+}
+
+.polaroid-card {
+    background: white;
+    border-radius: 3px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    transform: rotate(-1deg);
+    transition: transform 0.3s, box-shadow 0.3s;
+    padding: 12px;
+    border: 1px solid #f0f0f0;
+}
+
+.polaroid-card:hover {
+    transform: rotate(0deg) translateY(-10px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+}
+
+.polaroid-card:nth-child(even) {
+    transform: rotate(1deg);
+}
+
+.polaroid-card:nth-child(even):hover {
+    transform: rotate(0deg) translateY(-10px);
+}
+
+.polaroid-image {
+    width: 100%;
+    height: 250px;
+    background: #f0f0f0;
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 15px;
+}
+
+.polaroid-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.polaroid-content {
+    padding: 0 5px 10px 5px;
+}
+
+.performance-title {
+    margin: 0 0 5px 0;
+    font-size: 18px;
+    color: #333;
+    word-wrap: break-word;
+}
+
+.performer-names {
+    margin: 0 0 15px 0;
+    font-size: 13px;
+    color: #666;
+    font-style: italic;
+    word-wrap: break-word;
+}
+
+.rating-section {
+    margin: 15px 0;
+}
+
+.rating-section label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+}
+
+.rating-slider-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.rating-slider {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right, #ff6b6b, #ffa500, #28a745);
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+}
+
+.rating-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    transition: box-shadow 0.3s;
+}
+
+.rating-slider::-webkit-slider-thumb:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+.rating-slider::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    cursor: pointer;
+    border: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    transition: box-shadow 0.3s;
+}
+
+.rating-slider::-moz-range-thumb:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+.rating-value {
+    font-weight: bold;
+    color: #667eea;
+    font-size: 14px;
+    min-width: 30px;
+}
+
+.polaroid-card .btn {
+    width: 100%;
+    padding: 10px;
+    font-size: 13px;
+    margin-top: 10px;
+}
+
+.polaroid-card.voted {
+    opacity: 0.85;
+    border-left: 4px solid #28a745;
+}
+
+.voted-badge {
+    background: linear-gradient(135deg, #28a745, #20c997);
+    color: white;
+    padding: 12px 15px;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 14px;
+    margin: 15px 0;
+    box-shadow: 0 2px 8px rgba(40, 167, 69, 0.3);
+}
+
+@media (max-width: 768px) {
+    .polaroid-grid {
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 20px;
+    }
+    
+    .polaroid-image {
+        height: 200px;
+    }
+}
+
+@media (max-width: 480px) {
+    .polaroid-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .polaroid-card {
+        transform: rotate(0deg);
+    }
+    
+    .polaroid-card:nth-child(even) {
+        transform: rotate(0deg);
+    }
+}

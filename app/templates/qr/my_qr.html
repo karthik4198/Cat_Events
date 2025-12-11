@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}My QR Code - 20-Year Anniversary Event{% endblock %}
+
+{% block content %}
+<div class="qr-page">
+    <h2>🎫 Your Food Verification QR Code</h2>
+    <p>Show this code to the verifier to receive your food plate</p>
+    
+    <div class="qr-container">
+        <div class="qr-code">
+            <img src="{{ qr_image }}" alt="Your QR Code" title="Your food verification QR code">
+        </div>
+        <div class="qr-info">
+            <h3>{{ current_user.cws_id }}</h3>
+            <p>Email: {{ current_user.email }}</p>
+            <p>Reporting Manager: {{ current_user.reporting_manager }}</p>
+            <button class="btn btn-primary" onclick="downloadQR()">Download QR Code</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/qr.css') }}">
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function downloadQR() {
+    const link = document.createElement('a');
+    link.href = '{{ url_for("qr_verify.generate_qr_page") }}';
+    link.method = 'POST';
+    // Use fetch to download
+    fetch('{{ url_for("qr_verify.generate_qr_page") }}', {method: 'POST'})
+        .then(r => r.blob())
+        .then(blob => {
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'qr_{{ current_user.cws_id }}.png';
+            a.click();
+        });
+}
+</script>
+{% endblock %}

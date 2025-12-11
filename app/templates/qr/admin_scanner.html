@@ -1,0 +1,529 @@
+{% extends "base.html" %}
+
+{% block title %}Admin QR Scanner - 20-Year Anniversary Event{% endblock %}
+
+{% block content %}
+<div class="admin-scanner-page">
+    <h2>📱 Admin QR Code Scanner</h2>
+    <p>Scan QR codes to verify food tokens and view scanned users</p>
+    
+    <div class="scanner-layout">
+        <div class="scanner-section">
+            <div class="scanner-box">
+                <h3>Scan QR Code</h3>
+                <div id="camera-container" style="margin: 20px 0;">
+                    <video id="video" width="100%" style="max-width: 500px; border-radius: 10px; display: none;" playsinline autoplay muted></video>
+                    <canvas id="canvas" style="display: none;"></canvas>
+                    <div id="camera-error" style="display: none; color: #dc3545; margin: 10px 0; padding: 10px; background: #f8d7da; border-radius: 5px;"></div>
+                    <button class="btn btn-secondary" onclick="startCamera()" id="start-camera-btn">📷 Start Camera</button>
+                    <button class="btn btn-secondary" onclick="stopCamera()" id="stop-camera-btn" style="display: none;">⏹ Stop Camera</button>
+                    <button class="btn btn-secondary" onclick="document.getElementById('file-input').click()" id="file-input-btn" style="margin-left: 10px;">📁 Upload QR Image</button>
+                    <input type="file" id="file-input" accept="image/*" capture="environment" style="display: none;" onchange="handleFileUpload(event)">
+                </div>
+                <div class="qr-input-section">
+                    <label>Or paste QR data manually:</label>
+                    <textarea id="qr-input" placeholder="QR data will appear here..." autofocus></textarea>
+                    <button class="btn btn-primary" onclick="verifyQR()">Verify QR Code</button>
+                </div>
+                <div id="result" class="result-box" style="display:none;">
+                    <div id="result-content"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="scanned-users-section">
+            <h3>📋 Scanned Users (Food Tokens)</h3>
+            <div id="scanned-users-list" class="scanned-users-list">
+                <p class="loading">Loading...</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/qr.css') }}">
+<style>
+.admin-scanner-page {
+    max-width: 1400px;
+    margin: 30px auto;
+    padding: 0 20px;
+}
+
+.scanner-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+}
+
+.scanner-section {
+    min-width: 0;
+}
+
+.scanner-box {
+    background: white;
+    padding: 25px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.scanner-box h3 {
+    margin-top: 0;
+    color: #333;
+}
+
+.qr-input-section {
+    margin-top: 20px;
+}
+
+.qr-input-section label {
+    display: block;
+    margin-bottom: 10px;
+    font-weight: 600;
+    color: #333;
+}
+
+.qr-input-section textarea {
+    width: 100%;
+    min-height: 100px;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    font-family: monospace;
+    font-size: 12px;
+    box-sizing: border-box;
+    margin-bottom: 10px;
+}
+
+.scanned-users-section {
+    min-width: 0;
+}
+
+.scanned-users-section h3 {
+    color: #333;
+    margin-bottom: 20px;
+}
+
+.scanned-users-list {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    max-height: 600px;
+    overflow-y: auto;
+}
+
+.scanned-user-item {
+    padding: 15px;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.scanned-user-item:last-child {
+    border-bottom: none;
+}
+
+.scanned-user-info {
+    flex: 1;
+}
+
+.scanned-user-info strong {
+    color: #667eea;
+    font-size: 16px;
+    display: block;
+    margin-bottom: 5px;
+}
+
+.scanned-user-info small {
+    color: #666;
+    display: block;
+}
+
+.scanned-user-time {
+    color: #999;
+    font-size: 12px;
+    text-align: right;
+}
+
+.result-box {
+    margin-top: 20px;
+    padding: 15px;
+    border-radius: 5px;
+}
+
+.result-success {
+    background: #d4edda;
+    border-left: 4px solid #28a745;
+    padding: 15px;
+    border-radius: 5px;
+}
+
+.result-error {
+    background: #f8d7da;
+    border-left: 4px solid #dc3545;
+    padding: 15px;
+    border-radius: 5px;
+}
+
+.result-warning {
+    background: #fff3cd;
+    border-left: 4px solid #ffc107;
+    padding: 15px;
+    border-radius: 5px;
+}
+
+#camera-container {
+    text-align: center;
+}
+
+#camera-container button {
+    margin: 5px;
+    white-space: nowrap;
+}
+
+#video {
+    transform: scaleX(-1); /* Mirror for better UX */
+    object-fit: cover;
+    max-height: 400px;
+}
+
+@media (max-width: 768px) {
+    #camera-container button {
+        display: block;
+        width: 100%;
+        margin: 5px 0;
+    }
+    
+    #video {
+        max-height: 300px;
+    }
+}
+
+@media (max-width: 1024px) {
+    .scanner-layout {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script>
+let stream = null;
+let scanning = false;
+let scanInterval = null;
+
+// Detect mobile device
+function isMobileDevice() {
+    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+           (window.innerWidth <= 768);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadScannedUsers();
+    setInterval(loadScannedUsers, 5000); // Refresh every 5 seconds
+    
+    document.getElementById('qr-input').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter' && e.ctrlKey) {
+            verifyQR();
+        }
+    });
+    
+    // Show mobile-specific instructions
+    if (isMobileDevice()) {
+        const cameraContainer = document.getElementById('camera-container');
+        const mobileNote = document.createElement('div');
+        mobileNote.style.cssText = 'margin: 10px 0; padding: 10px; background: #e7f3ff; border-left: 4px solid #2196F3; border-radius: 5px; font-size: 14px;';
+        mobileNote.innerHTML = '<strong>📱 Mobile Tips:</strong> Tap "Start Camera" and allow camera permissions when prompted. If camera doesn\'t work, use "Upload QR Image" to select a photo from your gallery.';
+        cameraContainer.insertBefore(mobileNote, cameraContainer.firstChild);
+        
+        // Check HTTPS requirement
+        if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+            const httpsWarning = document.createElement('div');
+            httpsWarning.style.cssText = 'margin: 10px 0; padding: 10px; background: #fff3cd; border-left: 4px solid #ffc107; border-radius: 5px; font-size: 14px;';
+            httpsWarning.innerHTML = '<strong>⚠️ HTTPS Required:</strong> Camera access on mobile requires HTTPS. Please use manual input or upload an image.';
+            cameraContainer.insertBefore(httpsWarning, cameraContainer.firstChild);
+        }
+    }
+});
+
+function startCamera() {
+    // Check if getUserMedia is available
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        const errorMsg = 'Camera access is not supported in this browser. Please use manual input or upload an image.';
+        document.getElementById('camera-error').textContent = errorMsg;
+        document.getElementById('camera-error').style.display = 'block';
+        showAlert(errorMsg, 'error');
+        return;
+    }
+    
+    // Hide any previous errors
+    document.getElementById('camera-error').style.display = 'none';
+    
+    // Try different video constraints for better mobile compatibility
+    const constraints = {
+        video: {
+            facingMode: { ideal: 'environment' }, // Prefer back camera
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+        }
+    };
+    
+    // Fallback constraints if the above fails
+    const fallbackConstraints = {
+        video: {
+            facingMode: 'environment'
+        }
+    };
+    
+    const basicConstraints = {
+        video: true
+    };
+    
+    // Try with ideal constraints first
+    navigator.mediaDevices.getUserMedia(constraints)
+        .catch(() => {
+            // Try fallback
+            return navigator.mediaDevices.getUserMedia(fallbackConstraints);
+        })
+        .catch(() => {
+            // Try basic constraints
+            return navigator.mediaDevices.getUserMedia(basicConstraints);
+        })
+        .then(mediaStream => {
+            stream = mediaStream;
+            const video = document.getElementById('video');
+            video.srcObject = stream;
+            
+            // Set video attributes for mobile compatibility
+            video.setAttribute('playsinline', 'true');
+            video.setAttribute('webkit-playsinline', 'true');
+            video.setAttribute('autoplay', 'true');
+            video.setAttribute('muted', 'true');
+            
+            // Play the video
+            const playPromise = video.play();
+            if (playPromise !== undefined) {
+                playPromise
+                    .then(() => {
+                        video.style.display = 'block';
+                        document.getElementById('start-camera-btn').style.display = 'none';
+                        document.getElementById('stop-camera-btn').style.display = 'inline-block';
+                        scanning = true;
+                        scanQR();
+                    })
+                    .catch(err => {
+                        console.error('Error playing video:', err);
+                        // Try to play anyway
+                        video.style.display = 'block';
+                        document.getElementById('start-camera-btn').style.display = 'none';
+                        document.getElementById('stop-camera-btn').style.display = 'inline-block';
+                        scanning = true;
+                        scanQR();
+                    });
+            } else {
+                video.style.display = 'block';
+                document.getElementById('start-camera-btn').style.display = 'none';
+                document.getElementById('stop-camera-btn').style.display = 'inline-block';
+                scanning = true;
+                scanQR();
+            }
+        })
+        .catch(err => {
+            console.error('Error accessing camera:', err);
+            let errorMsg = 'Could not access camera. ';
+            
+            if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                errorMsg += 'Please allow camera permissions in your browser settings.';
+            } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+                errorMsg += 'No camera found on this device.';
+            } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+                errorMsg += 'Camera is being used by another application.';
+            } else if (err.name === 'OverconstrainedError' || err.name === 'ConstraintNotSatisfiedError') {
+                errorMsg += 'Camera does not support required settings.';
+            } else {
+                errorMsg += 'Please use manual input or upload an image file.';
+            }
+            
+            // Check if HTTPS is required
+            if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+                errorMsg += ' Note: Camera access requires HTTPS on mobile devices.';
+            }
+            
+            document.getElementById('camera-error').textContent = errorMsg;
+            document.getElementById('camera-error').style.display = 'block';
+            showAlert(errorMsg, 'error');
+        });
+}
+
+function stopCamera() {
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+    }
+    document.getElementById('video').style.display = 'none';
+    document.getElementById('start-camera-btn').style.display = 'inline-block';
+    document.getElementById('stop-camera-btn').style.display = 'none';
+    scanning = false;
+    if (scanInterval) {
+        clearInterval(scanInterval);
+        scanInterval = null;
+    }
+}
+
+function scanQR() {
+    if (!scanning) return;
+    
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const context = canvas.getContext('2d');
+    
+    scanInterval = setInterval(() => {
+        if (video.readyState === video.HAVE_ENOUGH_DATA && video.videoWidth > 0 && video.videoHeight > 0) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+            
+            try {
+                const code = jsQR(imageData.data, imageData.width, imageData.height);
+                
+                if (code) {
+                    document.getElementById('qr-input').value = code.data;
+                    stopCamera();
+                    verifyQR();
+                }
+            } catch (err) {
+                console.error('Error scanning QR:', err);
+            }
+        }
+    }, 250); // Reduced frequency for better mobile performance
+}
+
+function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+            const canvas = document.getElementById('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            context.drawImage(img, 0, 0);
+            
+            const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+            try {
+                const code = jsQR(imageData.data, imageData.width, imageData.height);
+                if (code) {
+                    document.getElementById('qr-input').value = code.data;
+                    verifyQR();
+                    showAlert('QR code detected from image!', 'success');
+                } else {
+                    showAlert('No QR code found in the image. Please try another image.', 'error');
+                }
+            } catch (err) {
+                console.error('Error scanning QR from file:', err);
+                showAlert('Error scanning QR code from image.', 'error');
+            }
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+    
+    // Reset file input
+    event.target.value = '';
+}
+
+function verifyQR() {
+    const qrData = document.getElementById('qr-input').value.trim();
+    
+    if (!qrData) {
+        showAlert('Please enter QR data', 'error');
+        return;
+    }
+    
+    fetch('{{ url_for("qr_verify.admin_verify_qr") }}', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({qr_data: qrData})
+    })
+    .then(r => r.json())
+    .then(result => {
+        const resultBox = document.getElementById('result');
+        const resultContent = document.getElementById('result-content');
+        
+        let className = 'result-success';
+        let message = `
+            <strong>${result.message || 'Success'}</strong><br>
+            CWS ID: <strong>${result.user}</strong><br>
+            Email: ${result.email}<br>
+            Manager: ${result.reporting_manager || 'N/A'}
+        `;
+        
+        if (result.error) {
+            className = 'result-error';
+            message = `<strong>Error:</strong> ${result.error}`;
+        } else if (result.warning) {
+            className = 'result-warning';
+            message = `<strong>Warning:</strong> ${result.warning}<br>CWS ID: <strong>${result.user}</strong><br>Email: ${result.email}`;
+        }
+        
+        resultContent.innerHTML = `<div class="${className}">${message}</div>`;
+        resultBox.style.display = 'block';
+        
+        // Clear input and reload scanned users
+        document.getElementById('qr-input').value = '';
+        loadScannedUsers();
+        
+        // Auto-hide success message after 3 seconds
+        if (result.success) {
+            setTimeout(() => {
+                resultBox.style.display = 'none';
+            }, 3000);
+        }
+    })
+    .catch(err => {
+        const resultBox = document.getElementById('result');
+        const resultContent = document.getElementById('result-content');
+        resultContent.innerHTML = `<div class="result-error"><strong>Error:</strong> ${err}</div>`;
+        resultBox.style.display = 'block';
+    });
+}
+
+function loadScannedUsers() {
+    fetch('{{ url_for("qr_verify.get_scanned_users") }}')
+        .then(r => r.json())
+        .then(users => {
+            const list = document.getElementById('scanned-users-list');
+            
+            if (users.length === 0) {
+                list.innerHTML = '<p class="empty">No users have scanned yet.</p>';
+                return;
+            }
+            
+            list.innerHTML = users.map(user => `
+                <div class="scanned-user-item">
+                    <div class="scanned-user-info">
+                        <strong>${user.cws_id}</strong>
+                        <small>${user.email}</small>
+                    </div>
+                    <div class="scanned-user-time">
+                        ${new Date(user.verified_at).toLocaleString()}
+                    </div>
+                </div>
+            `).join('');
+        })
+        .catch(err => {
+            console.error('Error loading scanned users:', err);
+            document.getElementById('scanned-users-list').innerHTML = '<p class="error">Error loading scanned users</p>';
+        });
+}
+</script>
+{% endblock %}
+

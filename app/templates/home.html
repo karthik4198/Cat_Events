@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}Home - 20-Year Anniversary Event{% endblock %}
+
+{% block content %}
+<div class="home-page">
+    <div class="welcome-section">
+        <h2>Welcome to the 20-Year Anniversary Celebration! 🎉</h2>
+        <p>Join us for a memorable day celebrating two decades of success!</p>
+    </div>
+    
+    <div class="agenda-section">
+        <h3>📋 Event Agenda</h3>
+        
+        {% if current_user.is_admin %}
+        <div class="admin-controls">
+            <button class="btn btn-secondary" onclick="showAddAgendaForm()">+ Add Agenda Item</button>
+        </div>
+        
+        <div id="add-agenda-form" class="form-container" style="display:none;">
+            <h4>Add New Agenda Item</h4>
+            <form onsubmit="submitAgendaItem(event)">
+                <div class="form-row">
+                    <input type="text" id="agenda-title" placeholder="Title" required>
+                    <input type="time" id="agenda-start" placeholder="Start Time" required>
+                    <input type="time" id="agenda-end" placeholder="End Time" required>
+                </div>
+                <div class="form-row">
+                    <input type="text" id="agenda-location" placeholder="Location" required>
+                </div>
+                <textarea id="agenda-description" placeholder="Description" rows="3"></textarea>
+                <div class="button-group">
+                    <button type="submit" class="btn btn-primary">Save</button>
+                    <button type="button" class="btn btn-secondary" onclick="hideAddAgendaForm()">Cancel</button>
+                </div>
+            </form>
+        </div>
+        {% endif %}
+        
+        <div id="agenda-list" class="agenda-list">
+            <p class="loading">Loading agenda...</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const isAdmin = {{ current_user.is_admin|tojson }};
+let lastAgendaUpdate = null;
+let agendaPollInterval = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadAgenda();
+    startAgendaPolling();
+});
+
+// Real-time polling for agenda updates
+function startAgendaPolling() {
+    // Check for updates every 3 seconds
+    agendaPollInterval = setInterval(() => {
+        fetch('{{ url_for("admin.check_updates") }}')
+            .then(r => r.json())
+            .then(data => {
+                if (data.agenda_updated) {
+                    const newUpdate = new Date(data.agenda_updated);
+                    if (!lastAgendaUpdate || newUpdate > lastAgendaUpdate) {
+                        lastAgendaUpdate = newUpdate;
+                        loadAgenda(); // Reload agenda
+                    }
+                } else if (!lastAgendaUpdate) {
+                    // First load, set initial timestamp
+                    if (data.agenda_updated) {
+                        lastAgendaUpdate = new Date(data.agenda_updated);
+                    }
+                }
+            })
+            .catch(err => console.error('Error checking updates:', err));
+    }, 3000);
+}
+
+// Stop polling when page is hidden
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+        if (agendaPollInterval) clearInterval(agendaPollInterval);
+    } else {
+        startAgendaPolling();
+    }
+});
+
+function loadAgenda() {
+    fetch('{{ url_for("main.get_agenda") }}')
+        .then(r => r.json())
+        .then(items => {
+            const list = document.getElementById('agenda-list');
+            list.innerHTML = '';
+            
+            if (items.length === 0) {
+                list.innerHTML = '<p class="empty">No agenda items yet.</p>';
+                return;
+            }
+            
+            items.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'agenda-item';
+                div.innerHTML = `
+                    <div class="agenda-time">
+                        <span style="font-size: 18px; margin-bottom: 3px;">🕐</span>
+                        <span>${item.start_time}</span>
+                        <span style="margin: 2px 0; font-size: 12px; opacity: 0.7;">to</span>
+                        <span>${item.end_time}</span>
+                    </div>
+                    <div class="agenda-content">
+                        <h4>${item.title}</h4>
+                        ${item.location ? `<div class="agenda-location">${item.location}</div>` : ''}
+                        ${item.description ? `<p>${item.description}</p>` : ''}
+                    </div>
+                    ${isAdmin ? `
+                        <div class="agenda-actions">
+                            <button class="btn-small" onclick="editAgendaItem(${item.id})">Edit</button>
+                            <button class="btn-small btn-danger" onclick="deleteAgendaItem(${item.id})">Delete</button>
+                        </div>
+                    ` : ''}
+                `;
+                list.appendChild(div);
+            });
+        })
+        .catch(err => console.error('Error loading agenda:', err));
+}
+
+function showAddAgendaForm() {
+    document.getElementById('add-agenda-form').style.display = 'block';
+}
+
+function hideAddAgendaForm() {
+    document.getElementById('add-agenda-form').style.display = 'none';
+}
+
+function submitAgendaItem(e) {
+    e.preventDefault();
+    
+    const data = {
+        title: document.getElementById('agenda-title').value,
+        start_time: document.getElementById('agenda-start').value,
+        end_time: document.getElementById('agenda-end').value,
+        location: document.getElementById('agenda-location').value,
+        description: document.getElementById('agenda-description').value
+    };
+    
+    fetch('{{ url_for("admin.add_agenda_item") }}', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    })
+    .then(r => r.json())
+    .then(result => {
+        if (result.success) {
+            hideAddAgendaForm();
+            loadAgenda();
+            showAlert('Agenda item added successfully!', 'success');
+            // Clear form
+            document.getElementById('agenda-title').value = '';
+            document.getElementById('agenda-start').value = '';
+            document.getElementById('agenda-end').value = '';
+            document.getElementById('agenda-location').value = '';
+            document.getElementById('agenda-description').value = '';
+        }
+    })
+    .catch(err => showAlert('Error adding agenda item: ' + err, 'error'));
+}
+
+function deleteAgendaItem(id) {
+    if (!confirm('Are you sure?')) return;
+    
+    fetch(`{{ url_for("admin.delete_agenda_item", item_id=0) }}`.replace('0', id), {
+        method: 'DELETE'
+    })
+    .then(r => r.json())
+    .then(result => {
+        if (result.success) {
+            loadAgenda();
+            showAlert('Agenda item deleted', 'success');
+        }
+    })
+    .catch(err => showAlert('Error: ' + err, 'error'));
+}
+</script>
+{% endblock %}

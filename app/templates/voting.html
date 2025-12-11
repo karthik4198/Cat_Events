@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}Voting - 20-Year Anniversary Event{% endblock %}
+
+{% block content %}
+<div class="voting-page">
+    <h2>🌟 Vote for Your Favorite Performances</h2>
+    <p>Rate each performance on a scale of 1-10</p>
+    
+    <div id="performances-grid" class="polaroid-grid">
+        <p class="loading">Loading performances...</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/voting.css') }}">
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let lastPerformancesUpdate = null;
+let performancesPollInterval = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadPerformances();
+    startPerformancesPolling();
+});
+
+// Real-time polling for performance updates
+function startPerformancesPolling() {
+    // Check for updates every 3 seconds
+    performancesPollInterval = setInterval(() => {
+        fetch('{{ url_for("admin.check_updates") }}')
+            .then(r => r.json())
+            .then(data => {
+                if (data.performances_updated) {
+                    const newUpdate = new Date(data.performances_updated);
+                    if (!lastPerformancesUpdate || newUpdate > lastPerformancesUpdate) {
+                        lastPerformancesUpdate = newUpdate;
+                        loadPerformances(); // Reload performances
+                    }
+                } else if (!lastPerformancesUpdate) {
+                    // First load, set initial timestamp
+                    if (data.performances_updated) {
+                        lastPerformancesUpdate = new Date(data.performances_updated);
+                    }
+                }
+            })
+            .catch(err => console.error('Error checking updates:', err));
+    }, 3000);
+}
+
+// Stop polling when page is hidden
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+        if (performancesPollInterval) clearInterval(performancesPollInterval);
+    } else {
+        startPerformancesPolling();
+    }
+});
+
+function loadPerformances() {
+    fetch('{{ url_for("voting.get_performances") }}')
+        .then(r => r.json())
+        .then(performances => {
+            const grid = document.getElementById('performances-grid');
+            grid.innerHTML = '';
+            
+            if (performances.length === 0) {
+                grid.innerHTML = '<p class="empty">No performances available for voting yet.</p>';
+                return;
+            }
+            
+            performances.forEach(perf => {
+                const hasVoted = perf.current_rating !== null && perf.current_rating !== undefined;
+                const card = document.createElement('div');
+                card.className = 'polaroid-card';
+                if (hasVoted) {
+                    card.classList.add('voted');
+                }
+                card.innerHTML = `
+                    <div class="polaroid-image">
+                        <img src="${perf.photo}" alt="${perf.title}" onerror="this.src='/static/images/default-performance.jpg'">
+                    </div>
+                    <div class="polaroid-content">
+                        <h3 class="performance-title">${perf.title}</h3>
+                        <p class="performer-names">${perf.performer_names}</p>
+                        
+                        ${hasVoted ? `
+                            <div class="voted-badge">
+                                ✓ Already Voted: ${perf.current_rating}/10
+                            </div>
+                        ` : `
+                            <div class="rating-section">
+                                <label>Your Rating:</label>
+                                <div class="rating-slider-container">
+                                    <input type="range" min="1" max="10" value="5" 
+                                           class="rating-slider" id="rating-${perf.id}"
+                                           data-performance-id="${perf.id}">
+                                    <span class="rating-value">5</span>/10
+                                </div>
+                            </div>
+                            
+                            <button class="btn btn-primary" onclick="submitVote(${perf.id})">
+                                Submit Rating
+                            </button>
+                        `}
+                    </div>
+                `;
+                grid.appendChild(card);
+                
+                // Update display on slider change (only if not voted)
+                if (!hasVoted) {
+                    const slider = card.querySelector(`#rating-${perf.id}`);
+                    slider.addEventListener('input', (e) => {
+                        card.querySelector('.rating-value').textContent = e.target.value;
+                    });
+                }
+            });
+        })
+        .catch(err => console.error('Error loading performances:', err));
+}
+
+function submitVote(performanceId) {
+    const slider = document.getElementById(`rating-${performanceId}`);
+    if (!slider) {
+        showAlert('You have already voted for this performance.', 'error');
+        return;
+    }
+    
+    const rating = slider.value;
+    
+    fetch('{{ url_for("voting.submit_vote") }}', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            performance_id: performanceId,
+            rating: parseInt(rating)
+        })
+    })
+    .then(r => r.json())
+    .then(result => {
+        if (result.success) {
+            showAlert(result.message, 'success');
+            // Reload performances to show voted status
+            loadPerformances();
+        } else {
+            if (result.already_voted) {
+                showAlert(result.error, 'error');
+                // Reload performances to show voted status
+                loadPerformances();
+            } else {
+                showAlert(result.error || 'Error submitting vote', 'error');
+            }
+        }
+    })
+    .catch(err => showAlert('Error: ' + err, 'error'));
+}
+</script>
+{% endblock %}

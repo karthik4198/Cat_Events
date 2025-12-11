@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}Things To Do - 20-Year Anniversary Event{% endblock %}
+
+{% block content %}
+<div class="activities-page">
+    <h2>🎮 Things To Do</h2>
+    <p>Check out all the booths and activities!</p>
+    
+    {% if current_user.is_admin %}
+    <div class="admin-controls">
+        <button class="btn btn-secondary" onclick="showAddActivityForm()">+ Add Activity</button>
+    </div>
+    
+    <div id="add-activity-form" class="form-container" style="display:none;">
+        <h4>Add New Activity</h4>
+        <form onsubmit="submitActivity(event)">
+            <input type="text" id="activity-name" placeholder="Activity Name" required>
+            <input type="text" id="activity-location" placeholder="Location/Room" required>
+            <input type="text" id="activity-photo" placeholder="Photo Filename" required>
+            <textarea id="activity-description" placeholder="Description" rows="3"></textarea>
+            <div class="button-group">
+                <button type="submit" class="btn btn-primary">Save</button>
+                <button type="button" class="btn btn-secondary" onclick="hideAddActivityForm()">Cancel</button>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+    
+    <div id="activities-grid" class="activities-grid">
+        <p class="loading">Loading activities...</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/activities.css') }}">
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let lastActivitiesUpdate = null;
+let activitiesPollInterval = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadActivities();
+    startActivitiesPolling();
+});
+
+// Real-time polling for activity updates
+function startActivitiesPolling() {
+    // Check for updates every 3 seconds
+    activitiesPollInterval = setInterval(() => {
+        fetch('{{ url_for("admin.check_updates") }}')
+            .then(r => r.json())
+            .then(data => {
+                if (data.activities_updated) {
+                    const newUpdate = new Date(data.activities_updated);
+                    if (!lastActivitiesUpdate || newUpdate > lastActivitiesUpdate) {
+                        lastActivitiesUpdate = newUpdate;
+                        loadActivities(); // Reload activities
+                    }
+                } else if (!lastActivitiesUpdate) {
+                    // First load, set initial timestamp
+                    if (data.activities_updated) {
+                        lastActivitiesUpdate = new Date(data.activities_updated);
+                    }
+                }
+            })
+            .catch(err => console.error('Error checking updates:', err));
+    }, 3000);
+}
+
+// Stop polling when page is hidden
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+        if (activitiesPollInterval) clearInterval(activitiesPollInterval);
+    } else {
+        startActivitiesPolling();
+    }
+});
+
+function loadActivities() {
+    fetch('{{ url_for("activities.get_activities") }}')
+        .then(r => r.json())
+        .then(activities => {
+            const grid = document.getElementById('activities-grid');
+            grid.innerHTML = '';
+            
+            if (activities.length === 0) {
+                grid.innerHTML = '<p class="empty">No activities available yet.</p>';
+                return;
+            }
+            
+            activities.forEach(activity => {
+                const card = document.createElement('div');
+                card.className = 'activity-card';
+                card.innerHTML = `
+                    <div class="activity-image">
+                        <img src="${activity.photo}" alt="${activity.name}" onerror="this.src='/static/images/default-activity.jpg'">
+                    </div>
+                    <div class="activity-content">
+                        <h3>${activity.name}</h3>
+                        <p class="location"><strong>📍 Location:</strong> ${activity.location}</p>
+                        ${activity.description ? `<p class="description">${activity.description}</p>` : ''}
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        })
+        .catch(err => console.error('Error loading activities:', err));
+}
+
+function showAddActivityForm() {
+    document.getElementById('add-activity-form').style.display = 'block';
+}
+
+function hideAddActivityForm() {
+    document.getElementById('add-activity-form').style.display = 'none';
+}
+
+function submitActivity(e) {
+    e.preventDefault();
+    
+    const data = {
+        name: document.getElementById('activity-name').value,
+        location: document.getElementById('activity-location').value,
+        photo_filename: document.getElementById('activity-photo').value,
+        description: document.getElementById('activity-description').value
+    };
+    
+    fetch('{{ url_for("admin.add_activity") }}', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    })
+    .then(r => r.json())
+    .then(result => {
+        if (result.success) {
+            hideAddActivityForm();
+            loadActivities();
+            showAlert('Activity added successfully!', 'success');
+            document.getElementById('activity-name').value = '';
+            document.getElementById('activity-location').value = '';
+            document.getElementById('activity-photo').value = '';
+            document.getElementById('activity-description').value = '';
+        }
+    })
+    .catch(err => showAlert('Error: ' + err, 'error'));
+}
+</script>
+{% endblock %}

@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}QR Scanner - Food Verification{% endblock %}
+
+{% block content %}
+<div class="scanner-page">
+    <h2>📱 QR Code Scanner</h2>
+    <p>Welcome, {{ verifier_name }}! Scan QR codes to verify food claims.</p>
+    
+    <div class="scanner-container">
+        <div class="scanner-box">
+            <h3>Paste or scan QR data below:</h3>
+            <textarea id="qr-input" placeholder="QR data will appear here..." autofocus></textarea>
+            <button class="btn btn-primary" onclick="verifyQR()">Verify</button>
+            <a href="{{ url_for('qr_verify.verifier_logout') }}" class="btn btn-secondary">Logout</a>
+        </div>
+        
+        <div id="result" class="result-box" style="display:none;">
+            <div id="result-content"></div>
+        </div>
+    </div>
+</div>
+
+<style>
+.scanner-page {
+    max-width: 600px;
+    margin: 30px auto;
+}
+
+.scanner-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.scanner-box {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.scanner-box h3 {
+    margin-top: 0;
+}
+
+.scanner-box textarea {
+    width: 100%;
+    min-height: 100px;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    font-family: monospace;
+    font-size: 12px;
+    box-sizing: border-box;
+}
+
+.result-box {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.result-success {
+    background: #d4edda;
+    border-left: 4px solid #28a745;
+    padding: 15px;
+    border-radius: 5px;
+}
+
+.result-error {
+    background: #f8d7da;
+    border-left: 4px solid #dc3545;
+    padding: 15px;
+    border-radius: 5px;
+}
+
+.result-warning {
+    background: #fff3cd;
+    border-left: 4px solid #ffc107;
+    padding: 15px;
+    border-radius: 5px;
+}
+</style>
+
+<script>
+document.getElementById('qr-input').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+        verifyQR();
+    }
+});
+
+function verifyQR() {
+    const qrData = document.getElementById('qr-input').value.trim();
+    
+    if (!qrData) {
+        showAlert('Please enter QR data', 'error');
+        return;
+    }
+    
+    fetch('{{ url_for("qr_verify.verify_qr") }}', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({qr_data: qrData})
+    })
+    .then(r => r.json())
+    .then(result => {
+        const resultBox = document.getElementById('result');
+        const resultContent = document.getElementById('result-content');
+        
+        let className = 'result-success';
+        let message = `
+            <strong>${result.message || 'Success'}</strong><br>
+            User: ${result.user}<br>
+            Email: ${result.email}
+        `;
+        
+        if (result.error) {
+            className = 'result-error';
+            message = `<strong>Error:</strong> ${result.error}`;
+        } else if (result.warning) {
+            className = 'result-warning';
+            message = `<strong>Warning:</strong> ${result.warning}<br>User: ${result.user}`;
+        }
+        
+        resultContent.innerHTML = `<div class="${className}">${message}</div>`;
+        resultBox.style.display = 'block';
+        
+        // Clear input
+        document.getElementById('qr-input').value = '';
+        document.getElementById('qr-input').focus();
+    })
+    .catch(err => {
+        const resultBox = document.getElementById('result');
+        const resultContent = document.getElementById('result-content');
+        resultContent.innerHTML = `<div class="result-error"><strong>Error:</strong> ${err}</div>`;
+        resultBox.style.display = 'block';
+    });
+}
+</script>
+{% endblock %}

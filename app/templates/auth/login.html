@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Login - 20-Year Anniversary Event{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <div class="login-box">
+        <h2>🎊 Welcome!</h2>
+        <p>20-Year Anniversary Celebration</p>
+        
+        <form method="POST" class="login-form">
+            <div class="form-group">
+                <label for="cws_id">CWS ID / UserID:</label>
+                <input type="text" id="cws_id" name="cws_id" required placeholder="Enter your CWS ID" autofocus>
+            </div>
+            
+            <div class="form-group">
+                <label for="pin">4-Digit PIN:</label>
+                <input type="password" id="pin" name="pin" maxlength="4" required placeholder="Enter your PIN">
+            </div>
+            
+            <div class="form-group checkbox">
+                <input type="checkbox" id="remember" name="remember">
+                <label for="remember">Remember me</label>
+            </div>
+            
+            <button type="submit" class="btn btn-primary">Login</button>
+        </form>
+        
+        <div class="signup-link">
+            <p>New user? <a href="{{ url_for('auth.signup') }}">Sign up here</a></p>
+        </div>
+        
+        <p class="login-info">
+            <small>Existing users: Use your CWS ID from the employees list with any 4-digit PIN.</small>
+        </p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+{% endblock %}

@@ -1,0 +1,431 @@
+TROUBLESHOOTING GUIDE
+====================
+
+## INSTALLATION & SETUP ISSUES
+
+### Problem: "ModuleNotFoundError: No module named 'flask'"
+Cause: Dependencies not installed
+Solution:
+  1. Activate virtual environment
+  2. Run: pip install -r requirements.txt
+  3. Wait for all packages to install
+  4. Verify: pip list | grep -i flask
+
+### Problem: "Python version not supported"
+Cause: Python < 3.7
+Solution:
+  1. Download Python 3.9+ from python.org
+  2. Reinstall and add to PATH
+  3. Verify: python --version
+  4. Create new virtual environment
+
+### Problem: Virtual environment not activating
+Windows:
+  Solution: .\venv\Scripts\Activate.ps1
+  If error: Set-ExecutionPolicy -ExecutionPolicy RemoteSigned
+
+Linux/Mac:
+  Solution: source venv/bin/activate
+  Verify: (venv) appears in prompt
+
+### Problem: "No module named 'app'"
+Cause: Running from wrong directory
+Solution:
+  1. cd C:\anniversary-app (or correct path)
+  2. Verify app/ folder exists
+  3. Try again: python run.py
+
+### Problem: "Permission denied" on init_db.py
+Windows:
+  Solution: python init_db.py
+  (Run from Command Prompt, not PowerShell if issues)
+
+Linux/Mac:
+  Solution: chmod +x init_db.py
+           python init_db.py
+
+---
+
+## DATABASE ISSUES
+
+### Problem: "No such table: user"
+Cause: Database not initialized
+Solution:
+  1. Run: python init_db.py
+  2. Verify: anniversary_app.db created
+  3. Restart app: python run.py
+
+### Problem: "database is locked"
+Cause: Another process using database
+Solution:
+  1. Close all Flask instances
+  2. Delete anniversary_app.db
+  3. Run: python init_db.py
+  4. Restart app
+
+### Problem: Can't connect to employees.csv
+Cause: File path incorrect or file missing
+Solution:
+  1. Verify: data/employees.csv exists
+  2. Check config.py EMPLOYEES_CSV_PATH
+  3. Use absolute path if needed
+  4. Verify CSV format: CWS_ID, Email, Reporting_Manager
+
+### Problem: "Incorrect CSV format"
+Cause: Missing headers or wrong column names
+Solution:
+  1. Check data/employees.csv
+  2. First line must be: CWS_ID,Email,Reporting_Manager
+  3. Use commas to separate values
+  4. No quotes needed around fields
+  5. Save as UTF-8 encoding
+
+---
+
+## LOGIN ISSUES
+
+### Problem: Can't login with ADMIN/0000
+Cause: Credentials not matching config
+Solution:
+  1. Check config.py ADMIN_CWS_ID = 'ADMIN'
+  2. Check config.py ADMIN_PIN = '0000'
+  3. Restart Flask app
+  4. Try again
+
+### Problem: Can't login with employee CWS ID
+Cause: CWS ID not in CSV or wrong PIN format
+Solution:
+  1. Verify CSV has the CWS ID
+  2. PIN must be 4 digits (0000-9999)
+  3. Check for spaces/case sensitivity in CSV
+  4. Try: EMP001 (not emp001)
+
+### Problem: Session expires too quickly
+Cause: PERMANENT_SESSION_LIFETIME too short
+Solution:
+  1. Edit config.py
+  2. Change: PERMANENT_SESSION_LIFETIME = timedelta(hours=8)
+  3. Increase hours value
+  4. Restart app
+
+### Problem: Remember-me not working
+Cause: Not checking remember checkbox
+Solution:
+  1. On login page, check "Remember me"
+  2. Or check that cookies are enabled in browser
+
+---
+
+## APPLICATION ERRORS
+
+### Problem: Port 5000 already in use
+Cause: Another process on port 5000
+Solution:
+  Option 1: Kill other process
+    - Windows: netstat -ano | findstr :5000
+    - Get PID and: taskkill /PID <PID>
+  
+  Option 2: Use different port
+    - Edit run.py: app.run(..., port=5001)
+    - Access: http://localhost:5001
+
+### Problem: "Address already in use" after crash
+Cause: Flask process still running
+Solution:
+  1. Wait 30 seconds for OS to release port
+  2. Or kill Python process
+  3. Restart Flask
+
+### Problem: Static files (CSS/JS) not loading
+Cause: Browser caching or file path issue
+Solution:
+  1. Hard refresh: Ctrl+F5 (Windows) or Cmd+Shift+R (Mac)
+  2. Clear browser cache
+  3. Verify files exist: app/static/css/, app/static/js/
+  4. Check console for 404 errors
+
+### Problem: Images not showing
+Cause: Image files missing or wrong path
+Solution:
+  1. Run: python init_db.py (creates placeholder images)
+  2. Check: app/static/images/ folder exists
+  3. Verify filenames in admin panel match
+  4. Use absolute paths: /static/images/filename.jpg
+
+---
+
+## VOTING SYSTEM ISSUES
+
+### Problem: Can't see performances to vote on
+Cause: No performances or all invisible
+Solution:
+  1. Login as admin
+  2. Go to Admin Panel → Performances
+  3. Add a new performance
+  4. Edit it and check "Visible to Voters"
+  5. Logout and login as employee
+  6. Performances should appear
+
+### Problem: Vote not being saved
+Cause: Performance not visible or ID mismatch
+Solution:
+  1. Check performance is_visible = true
+  2. Check JavaScript console for errors (F12)
+  3. Check server console for database errors
+  4. Verify rating is 1-10
+
+### Problem: Duplicate vote error
+Cause: Trying to vote twice on same performance
+Solution:
+  1. Update rating instead of new vote
+  2. Move slider and click Submit again
+  3. System updates existing vote
+
+---
+
+## ENCRYPTION & QR CODE ISSUES
+
+### Problem: QR code not generating
+Cause: Encryption key missing or invalid
+Solution:
+  1. Check config.py ENCRYPTION_KEY
+  2. Verify key is 32+ bytes
+  3. Restart Flask app
+  4. Try generating QR again
+
+### Problem: QR verification fails with "Invalid QR code"
+Cause: QR data corrupted or decryption failed
+Solution:
+  1. Generate fresh QR code
+  2. Ensure QR data is complete (fully copied)
+  3. Check ENCRYPTION_KEY matches original
+  4. Try another user's QR code
+
+### Problem: "User not found" during verification
+Cause: Encrypted QR has wrong CWS ID
+Solution:
+  1. Verify user is in employees.csv
+  2. Check CWS ID spelling (case-sensitive)
+  3. User must login once before QR verification
+  4. Generate new QR code
+
+### Problem: Food already claimed error
+Cause: User already received food
+Solution:
+  1. Expected behavior - prevents duplicate claims
+  2. Only one plate per person allowed
+  3. Check food log for user in database if needed
+
+---
+
+## ADMIN PANEL ISSUES
+
+### Problem: Can't access Admin Panel
+Cause: Not logged in as admin
+Solution:
+  1. Logout: Click Logout link
+  2. Login as ADMIN / 0000
+  3. "ADMIN" badge should appear next to username
+  4. Click "Admin Panel" link in navbar
+
+### Problem: Add item button doesn't work
+Cause: JavaScript error or form validation
+Solution:
+  1. Check browser console (F12)
+  2. Verify all required fields filled
+  3. Check for JavaScript errors
+  4. Refresh page and try again
+
+### Problem: Rankings not updating
+Cause: Votes not saved yet or cache
+Solution:
+  1. Hard refresh dashboard (Ctrl+F5)
+  2. Verify votes are actually saved
+  3. Check database: select count(*) from vote;
+  4. Wait for page to load completely
+
+### Problem: Agenda items not showing
+Cause: Items exist but not loading
+Solution:
+  1. Hard refresh page
+  2. Check server console for errors
+  3. Verify items in database: select * from agenda_item;
+  4. Restart Flask app
+
+---
+
+## BROWSER & FRONTEND ISSUES
+
+### Problem: Page looks broken/misaligned
+Cause: CSS not loading or browser incompatibility
+Solution:
+  1. Hard refresh (Ctrl+F5)
+  2. Clear browser cache
+  3. Try different browser
+  4. Check CSS files in app/static/css/
+  5. Check browser console for errors
+
+### Problem: Slider not working on voting cards
+Cause: JavaScript error or browser issue
+Solution:
+  1. Check browser console (F12)
+  2. Verify JavaScript files loading
+  3. Try different browser (Chrome recommended)
+  4. Update browser to latest version
+
+### Problem: Form not submitting
+Cause: JavaScript error or validation
+Solution:
+  1. Check all required fields filled
+  2. Open console (F12) for errors
+  3. Verify CSRF token if present
+  4. Try refreshing page
+
+### Problem: Mobile view not working
+Cause: Responsive CSS issue
+Solution:
+  1. Zoom to 100%
+  2. Hard refresh page
+  3. Check viewport meta tag in base.html
+  4. Try landscape orientation
+
+---
+
+## SERVER & PERFORMANCE ISSUES
+
+### Problem: Application running slow
+Cause: Too many users or large database
+Solution:
+  1. Restart Flask app
+  2. Check system resources (CPU, RAM)
+  3. Upgrade to PostgreSQL for better performance
+  4. Add database indexes
+  5. Implement caching
+
+### Problem: "Internal Server Error (500)"
+Cause: Unhandled exception on server
+Solution:
+  1. Check server console for error message
+  2. Look for traceback and line number
+  3. Verify all files exist
+  4. Check database connection
+  5. Restart Flask app
+
+### Problem: Timeouts on large operations
+Cause: Database slow or many operations
+Solution:
+  1. Optimize database query
+  2. Add pagination for large results
+  3. Increase Flask timeout
+  4. Consider async processing
+
+---
+
+## SECURITY ISSUES
+
+### Problem: CSRF token error
+Cause: Session expired or token invalid
+Solution:
+  1. Refresh page
+  2. Login again
+  3. Clear cookies and try again
+  4. Check that cookies enabled
+
+### Problem: Encryption key not working
+Cause: Key changed or corrupted
+Solution:
+  1. Use same ENCRYPTION_KEY as original
+  2. Votes encrypted with old key can't be decrypted
+  3. Set SECRET_KEY in .env
+  4. Restart Flask app
+
+---
+
+## BACKUP & RECOVERY
+
+### Problem: Lost all data
+Cause: Database deleted or corrupted
+Solution:
+  1. Restore from backup if available
+  2. Or recreate database: python init_db.py
+  3. Implement regular backups
+  4. Use version control for code
+
+### Recovery Steps:
+  1. Backup current database (copy anniversary_app.db)
+  2. Delete anniversary_app.db if corrupted
+  3. Run: python init_db.py
+  4. App resets to initial state
+  5. Add data back through admin panel
+
+---
+
+## GETTING HELP
+
+### Debug Mode:
+  1. Set FLASK_DEBUG=True in .env
+  2. Restart app: python run.py
+  3. Get more detailed error messages
+  4. Interactive debugger on errors
+
+### Logging:
+  1. Check terminal output for errors
+  2. All SQL queries logged in debug mode
+  3. Check app.log file if configured
+
+### Check Setup:
+  1. Run: python check_setup.py
+  2. Verifies all files and dependencies
+  3. Checks configuration
+
+### Test Database:
+  1. Open SQLite browser
+  2. Open anniversary_app.db
+  3. Browse tables
+  4. Check data integrity
+
+---
+
+## COMMON ERROR MESSAGES
+
+"The requested URL was not found on the server"
+  → Check URL spelling
+  → Verify route exists in routes files
+
+"Method Not Allowed"
+  → Wrong HTTP method (GET vs POST)
+  → Check form method attribute
+
+"Bad Request"
+  → Invalid form data
+  → Missing required fields
+  → Check form validation
+
+"Unauthorized"
+  → Need to login first
+  → Admin access required
+  → Session expired
+
+---
+
+## CONTACTING SUPPORT
+
+When reporting issues, include:
+  1. Error message (full text)
+  2. Steps to reproduce
+  3. Browser and OS version
+  4. Terminal output
+  5. Screenshots if applicable
+  6. Database state if relevant
+
+---
+
+If issue persists:
+  1. Review README.md
+  2. Check API_REFERENCE.txt
+  3. Review logs and console
+  4. Verify all setup steps completed
+  5. Try in different browser
+  6. Reset database and try again
+
+Good luck! 🎉

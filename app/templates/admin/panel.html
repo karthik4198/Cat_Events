@@ -1,0 +1,494 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Panel - 20-Year Anniversary Event{% endblock %}
+
+{% block content %}
+<div class="admin-panel">
+    <h2>⚙️ Admin Control Panel</h2>
+    
+    <div class="admin-tabs">
+        <button class="tab-button active" onclick="openTab(event, 'agenda')">Agenda</button>
+        <button class="tab-button" onclick="openTab(event, 'performances')">Performances</button>
+        <button class="tab-button" onclick="openTab(event, 'activities')">Activities</button>
+        <a href="{{ url_for('admin.dashboard') }}" class="tab-button">📊 Dashboard</a>
+    </div>
+    
+    <!-- AGENDA TAB -->
+    <div id="agenda" class="tab-content active">
+        <h3>📋 Manage Agenda</h3>
+        <button class="btn btn-secondary" onclick="toggleAgendaForm()">+ Add Item</button>
+        
+        <div id="agenda-form" class="form-container" style="display:none;">
+            <form onsubmit="submitAgendaForm(event)">
+                <input type="hidden" id="agenda-id">
+                <input type="text" id="agenda-title-admin" placeholder="Title" required>
+                <input type="time" id="agenda-start-admin" required>
+                <input type="time" id="agenda-end-admin" required>
+                <input type="text" id="agenda-location-admin" placeholder="Location">
+                <textarea id="agenda-description-admin" placeholder="Description" rows="3"></textarea>
+                <div class="button-group">
+                    <button type="submit" class="btn btn-primary">Save</button>
+                    <button type="button" class="btn btn-secondary" onclick="toggleAgendaForm()">Cancel</button>
+                </div>
+            </form>
+        </div>
+        
+        <div id="agenda-admin-list" class="item-list">
+            <p class="loading">Loading...</p>
+        </div>
+    </div>
+    
+    <!-- PERFORMANCES TAB -->
+    <div id="performances" class="tab-content">
+        <h3>🎭 Manage Performances</h3>
+        <button class="btn btn-secondary" onclick="togglePerformanceForm()">+ Add Performance</button>
+        
+        <div id="performance-form" class="form-container" style="display:none;">
+            <form id="performance-form-element" onsubmit="submitPerformanceForm(event)" enctype="multipart/form-data">
+                <input type="hidden" id="performance-id">
+                <input type="text" id="performance-title" placeholder="Title" required>
+                <input type="text" id="performance-names" placeholder="Performer Names" required>
+                <label for="performance-photo-upload" style="display: block; margin: 10px 0; font-weight: 600;">Photo Upload:</label>
+                <input type="file" id="performance-photo-upload" accept="image/*" style="margin-bottom: 10px;">
+                <div id="performance-photo-preview" style="margin: 10px 0;"></div>
+                <label>
+                    <input type="checkbox" id="performance-visible"> Visible to Voters
+                </label>
+                <div class="button-group">
+                    <button type="submit" class="btn btn-primary">Save</button>
+                    <button type="button" class="btn btn-secondary" onclick="togglePerformanceForm()">Cancel</button>
+                </div>
+            </form>
+        </div>
+        
+        <div id="performance-list" class="item-list">
+            <p class="loading">Loading...</p>
+        </div>
+    </div>
+    
+    <!-- ACTIVITIES TAB -->
+    <div id="activities" class="tab-content">
+        <h3>🎮 Manage Activities</h3>
+        <button class="btn btn-secondary" onclick="toggleActivityForm()">+ Add Activity</button>
+        
+        <div id="activity-form" class="form-container" style="display:none;">
+            <form id="activity-form-element" onsubmit="submitActivityForm(event)" enctype="multipart/form-data">
+                <input type="hidden" id="activity-id">
+                <input type="text" id="activity-name-admin" placeholder="Activity Name" required>
+                <input type="text" id="activity-location-admin" placeholder="Location" required>
+                <label for="activity-photo-upload" style="display: block; margin: 10px 0; font-weight: 600;">Photo Upload:</label>
+                <input type="file" id="activity-photo-upload" accept="image/*" style="margin-bottom: 10px;">
+                <div id="activity-photo-preview" style="margin: 10px 0;"></div>
+                <textarea id="activity-description-admin" placeholder="Description" rows="3"></textarea>
+                <div class="button-group">
+                    <button type="submit" class="btn btn-primary">Save</button>
+                    <button type="button" class="btn btn-secondary" onclick="toggleActivityForm()">Cancel</button>
+                </div>
+            </form>
+        </div>
+        
+        <div id="activity-list" class="item-list">
+            <p class="loading">Loading...</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    loadAgendaAdmin();
+    loadPerformancesAdmin();
+    loadActivitiesAdmin();
+    
+    // Photo preview for performance
+    const photoUpload = document.getElementById('performance-photo-upload');
+    if (photoUpload) {
+        photoUpload.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            const preview = document.getElementById('performance-photo-preview');
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.innerHTML = `<img src="${e.target.result}" style="max-width: 200px; max-height: 150px; border-radius: 5px; margin-top: 5px;">`;
+                };
+                reader.readAsDataURL(file);
+            } else {
+                preview.innerHTML = '';
+            }
+        });
+    }
+    
+    // Photo preview for activity
+    const activityPhotoUpload = document.getElementById('activity-photo-upload');
+    if (activityPhotoUpload) {
+        activityPhotoUpload.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            const preview = document.getElementById('activity-photo-preview');
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.innerHTML = `<img src="${e.target.result}" style="max-width: 200px; max-height: 150px; border-radius: 5px; margin-top: 5px;">`;
+                };
+                reader.readAsDataURL(file);
+            } else {
+                preview.innerHTML = '';
+            }
+        });
+    }
+});
+
+function openTab(evt, tabName) {
+    const tabs = document.querySelectorAll('.tab-content');
+    tabs.forEach(tab => tab.classList.remove('active'));
+    
+    const buttons = document.querySelectorAll('.tab-button');
+    buttons.forEach(btn => btn.classList.remove('active'));
+    
+    document.getElementById(tabName).classList.add('active');
+    evt.currentTarget.classList.add('active');
+}
+
+// AGENDA FUNCTIONS
+function loadAgendaAdmin() {
+    fetch('{{ url_for("admin.get_agenda_admin") }}')
+        .then(r => r.json())
+        .then(items => {
+            const list = document.getElementById('agenda-admin-list');
+            list.innerHTML = '';
+            
+            if (items.length === 0) {
+                list.innerHTML = '<p class="empty">No agenda items</p>';
+                return;
+            }
+            
+            items.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'admin-item';
+                div.innerHTML = `
+                    <div class="item-info">
+                        <strong>${item.title}</strong><br>
+                        ${item.start_time} - ${item.end_time} | ${item.location}
+                    </div>
+                    <div class="item-actions">
+                        <button class="btn-small" onclick="editAgenda(${item.id})">Edit</button>
+                        <button class="btn-small btn-danger" onclick="deleteAgenda(${item.id})">Delete</button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        });
+}
+
+function toggleAgendaForm() {
+    document.getElementById('agenda-form').style.display = 
+        document.getElementById('agenda-form').style.display === 'none' ? 'block' : 'none';
+}
+
+function submitAgendaForm(e) {
+    e.preventDefault();
+    
+    const id = document.getElementById('agenda-id').value;
+    const data = {
+        title: document.getElementById('agenda-title-admin').value,
+        start_time: document.getElementById('agenda-start-admin').value,
+        end_time: document.getElementById('agenda-end-admin').value,
+        location: document.getElementById('agenda-location-admin').value,
+        description: document.getElementById('agenda-description-admin').value
+    };
+    
+    const url = id ? `{{ url_for("admin.update_agenda_item", item_id=0) }}`.replace('0', id) 
+                    : '{{ url_for("admin.add_agenda_item") }}';
+    const method = id ? 'PUT' : 'POST';
+    
+    fetch(url, {
+        method: method,
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    })
+    .then(r => r.json())
+    .then(result => {
+        if (result.success) {
+            loadAgendaAdmin();
+            toggleAgendaForm();
+            resetAgendaForm();
+            showAlert('Saved!', 'success');
+        }
+    })
+    .catch(err => showAlert('Error: ' + err, 'error'));
+}
+
+function editAgenda(id) {
+    fetch('{{ url_for("admin.get_agenda_admin") }}')
+        .then(r => r.json())
+        .then(items => {
+            const item = items.find(i => i.id === id);
+            if (item) {
+                document.getElementById('agenda-id').value = item.id;
+                document.getElementById('agenda-title-admin').value = item.title;
+                document.getElementById('agenda-start-admin').value = item.start_time;
+                document.getElementById('agenda-end-admin').value = item.end_time;
+                document.getElementById('agenda-location-admin').value = item.location;
+                document.getElementById('agenda-description-admin').value = item.description || '';
+                document.getElementById('agenda-form').style.display = 'block';
+            }
+        });
+}
+
+function deleteAgenda(id) {
+    if (!confirm('Delete this agenda item?')) return;
+    fetch(`{{ url_for("admin.delete_agenda_item", item_id=0) }}`.replace('0', id), {method: 'DELETE'})
+        .then(r => r.json())
+        .then(result => {
+            if (result.success) {
+                loadAgendaAdmin();
+                showAlert('Deleted!', 'success');
+            }
+        });
+}
+
+function resetAgendaForm() {
+    document.getElementById('agenda-id').value = '';
+    document.getElementById('agenda-title-admin').value = '';
+    document.getElementById('agenda-start-admin').value = '';
+    document.getElementById('agenda-end-admin').value = '';
+    document.getElementById('agenda-location-admin').value = '';
+    document.getElementById('agenda-description-admin').value = '';
+}
+
+// PERFORMANCE FUNCTIONS
+function loadPerformancesAdmin() {
+    fetch('{{ url_for("admin.get_performances_admin") }}')
+        .then(r => r.json())
+        .then(perfs => {
+            const list = document.getElementById('performance-list');
+            list.innerHTML = '';
+            
+            if (perfs.length === 0) {
+                list.innerHTML = '<p class="empty">No performances</p>';
+                return;
+            }
+            
+            perfs.forEach(perf => {
+                const div = document.createElement('div');
+                div.className = 'admin-item';
+                div.innerHTML = `
+                    <div class="item-info">
+                        <strong>${perf.title}</strong><br>
+                        ${perf.performer_names}<br>
+                        <small>${perf.is_visible ? '✓ Visible' : '✗ Hidden'}</small><br>
+                        <small style="color: #667eea; font-weight: 600;">
+                            📊 Votes: ${perf.vote_count || 0} 
+                            ${perf.average_rating > 0 ? `| Avg: ${perf.average_rating.toFixed(1)}/10` : ''}
+                        </small>
+                    </div>
+                    <div class="item-actions">
+                        <button class="btn-small" onclick="editPerformance(${perf.id})">Edit</button>
+                        <button class="btn-small btn-danger" onclick="deletePerformance(${perf.id})">Delete</button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        });
+}
+
+function togglePerformanceForm() {
+    document.getElementById('performance-form').style.display = 
+        document.getElementById('performance-form').style.display === 'none' ? 'block' : 'none';
+}
+
+function submitPerformanceForm(e) {
+    e.preventDefault();
+    
+    const id = document.getElementById('performance-id').value;
+    const formData = new FormData();
+    
+    formData.append('title', document.getElementById('performance-title').value);
+    formData.append('performer_names', document.getElementById('performance-names').value);
+    formData.append('is_visible', document.getElementById('performance-visible').checked);
+    
+    const photoFile = document.getElementById('performance-photo-upload').files[0];
+    if (photoFile) {
+        formData.append('photo', photoFile);
+    }
+    
+    const url = id ? `{{ url_for("admin.update_performance", perf_id=0) }}`.replace('0', id) 
+                    : '{{ url_for("admin.add_performance") }}';
+    const method = id ? 'PUT' : 'POST';
+    
+    fetch(url, {
+        method: method,
+        body: formData
+    })
+    .then(r => r.json())
+    .then(result => {
+        if (result.success) {
+            loadPerformancesAdmin();
+            togglePerformanceForm();
+            resetPerformanceForm();
+            showAlert('Saved!', 'success');
+        } else {
+            showAlert(result.error || 'Error saving', 'error');
+        }
+    })
+    .catch(err => showAlert('Error: ' + err, 'error'));
+}
+
+function editPerformance(id) {
+    fetch('{{ url_for("admin.get_performances_admin") }}')
+        .then(r => r.json())
+        .then(perfs => {
+            const perf = perfs.find(p => p.id === id);
+            if (perf) {
+                document.getElementById('performance-id').value = perf.id;
+                document.getElementById('performance-title').value = perf.title;
+                document.getElementById('performance-names').value = perf.performer_names;
+                document.getElementById('performance-visible').checked = perf.is_visible;
+                document.getElementById('performance-photo-upload').value = '';
+                document.getElementById('performance-photo-preview').innerHTML = 
+                    perf.photo_filename ? `<small>Current: ${perf.photo_filename}</small>` : '';
+                document.getElementById('performance-form').style.display = 'block';
+            }
+        });
+}
+
+function deletePerformance(id) {
+    if (!confirm('Delete this performance?')) return;
+    fetch(`{{ url_for("admin.delete_performance", perf_id=0) }}`.replace('0', id), {method: 'DELETE'})
+        .then(r => r.json())
+        .then(result => {
+            if (result.success) {
+                loadPerformancesAdmin();
+                showAlert('Deleted!', 'success');
+            }
+        });
+}
+
+function resetPerformanceForm() {
+    document.getElementById('performance-id').value = '';
+    document.getElementById('performance-title').value = '';
+    document.getElementById('performance-names').value = '';
+    document.getElementById('performance-photo-upload').value = '';
+    document.getElementById('performance-photo-preview').innerHTML = '';
+    document.getElementById('performance-visible').checked = false;
+}
+
+
+// ACTIVITY FUNCTIONS
+function loadActivitiesAdmin() {
+    fetch('{{ url_for("admin.get_activities_admin") }}')
+        .then(r => r.json())
+        .then(acts => {
+            const list = document.getElementById('activity-list');
+            list.innerHTML = '';
+            
+            if (acts.length === 0) {
+                list.innerHTML = '<p class="empty">No activities</p>';
+                return;
+            }
+            
+            acts.forEach(act => {
+                const div = document.createElement('div');
+                div.className = 'admin-item';
+                div.innerHTML = `
+                    <div class="item-info">
+                        <strong>${act.name}</strong><br>
+                        📍 ${act.location}
+                    </div>
+                    <div class="item-actions">
+                        <button class="btn-small" onclick="editActivity(${act.id})">Edit</button>
+                        <button class="btn-small btn-danger" onclick="deleteActivity(${act.id})">Delete</button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        });
+}
+
+function toggleActivityForm() {
+    document.getElementById('activity-form').style.display = 
+        document.getElementById('activity-form').style.display === 'none' ? 'block' : 'none';
+}
+
+function submitActivityForm(e) {
+    e.preventDefault();
+    
+    const id = document.getElementById('activity-id').value;
+    const formData = new FormData();
+    
+    formData.append('name', document.getElementById('activity-name-admin').value);
+    formData.append('location', document.getElementById('activity-location-admin').value);
+    formData.append('description', document.getElementById('activity-description-admin').value);
+    
+    const photoFile = document.getElementById('activity-photo-upload').files[0];
+    if (photoFile) {
+        formData.append('photo', photoFile);
+    }
+    
+    const url = id ? `{{ url_for("admin.update_activity", act_id=0) }}`.replace('0', id) 
+                    : '{{ url_for("admin.add_activity") }}';
+    const method = id ? 'PUT' : 'POST';
+    
+    fetch(url, {
+        method: method,
+        body: formData
+    })
+    .then(r => r.json())
+    .then(result => {
+        if (result.success) {
+            loadActivitiesAdmin();
+            toggleActivityForm();
+            resetActivityForm();
+            showAlert('Saved!', 'success');
+        } else {
+            showAlert(result.error || 'Error saving', 'error');
+        }
+    })
+    .catch(err => showAlert('Error: ' + err, 'error'));
+}
+
+function editActivity(id) {
+    fetch('{{ url_for("admin.get_activities_admin") }}')
+        .then(r => r.json())
+        .then(acts => {
+            const act = acts.find(a => a.id === id);
+            if (act) {
+                document.getElementById('activity-id').value = act.id;
+                document.getElementById('activity-name-admin').value = act.name;
+                document.getElementById('activity-location-admin').value = act.location;
+                document.getElementById('activity-photo-upload').value = '';
+                document.getElementById('activity-photo-preview').innerHTML = 
+                    act.photo_filename ? `<small>Current: ${act.photo_filename}</small>` : '';
+                document.getElementById('activity-description-admin').value = act.description || '';
+                document.getElementById('activity-form').style.display = 'block';
+            }
+        });
+}
+
+function deleteActivity(id) {
+    if (!confirm('Delete this activity?')) return;
+    fetch(`{{ url_for("admin.delete_activity", act_id=0) }}`.replace('0', id), {method: 'DELETE'})
+        .then(r => r.json())
+        .then(result => {
+            if (result.success) {
+                loadActivitiesAdmin();
+                showAlert('Deleted!', 'success');
+            }
+        });
+}
+
+function resetActivityForm() {
+    document.getElementById('activity-id').value = '';
+    document.getElementById('activity-name-admin').value = '';
+    document.getElementById('activity-location-admin').value = '';
+    document.getElementById('activity-photo-upload').value = '';
+    document.getElementById('activity-photo-preview').innerHTML = '';
+    document.getElementById('activity-description-admin').value = '';
+}
+
+</script>
+{% endblock %}

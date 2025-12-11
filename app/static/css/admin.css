@@ -1,0 +1,206 @@
+/* Admin panel styles */
+
+.admin-panel {
+    animation: fadeIn 0.5s ease-out;
+}
+
+.admin-panel h2 {
+    color: #333;
+    margin-bottom: 30px;
+    font-size: 32px;
+}
+
+.admin-tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+    border-bottom: 2px solid #eee;
+}
+
+.tab-button {
+    padding: 12px 20px;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 600;
+    color: #666;
+    transition: all 0.3s;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.tab-button:hover {
+    color: #667eea;
+    border-bottom-color: #667eea;
+}
+
+.tab-button.active {
+    color: #667eea;
+    border-bottom-color: #667eea;
+}
+
+.tab-content {
+    display: none;
+    animation: fadeIn 0.3s ease-out;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+.tab-content h3 {
+    color: #333;
+    margin-bottom: 20px;
+    font-size: 24px;
+}
+
+.item-list {
+    background: #f9f9f9;
+    border-radius: 10px;
+    padding: 20px;
+    margin-top: 20px;
+}
+
+.admin-item {
+    background: white;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-left: 4px solid #667eea;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    transition: box-shadow 0.3s;
+}
+
+.admin-item:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.item-info {
+    flex: 1;
+    line-height: 1.6;
+    color: #333;
+}
+
+.item-info strong {
+    color: #333;
+    font-size: 16px;
+}
+
+.item-info small {
+    color: #999;
+    font-size: 12px;
+}
+
+.item-actions {
+    display: flex;
+    gap: 10px;
+    margin-left: 20px;
+}
+
+.item-actions .btn-small {
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+.admin-controls {
+    margin: 20px 0;
+}
+
+.admin-controls .btn {
+    margin-right: 10px;
+}
+
+/* Form styling in admin */
+.form-container {
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.05), rgba(118, 75, 162, 0.05));
+    padding: 25px;
+    border-radius: 10px;
+    margin: 20px 0;
+    border-left: 4px solid #667eea;
+}
+
+.form-container h4 {
+    margin-top: 0;
+    color: #667eea;
+    margin-bottom: 20px;
+}
+
+.form-container form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.form-container input,
+.form-container textarea,
+.form-container select {
+    padding: 12px 15px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+}
+
+.form-container input:focus,
+.form-container textarea:focus,
+.form-container select:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 8px rgba(102, 126, 234, 0.2);
+}
+
+.form-container label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #333;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.form-container input[type="checkbox"] {
+    width: auto;
+    cursor: pointer;
+}
+
+.button-group {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.button-group button {
+    flex: 1;
+}
+
+@media (max-width: 768px) {
+    .admin-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+    
+    .item-actions {
+        margin-left: 0;
+        width: 100%;
+    }
+    
+    .item-actions .btn-small {
+        flex: 1;
+    }
+    
+    .admin-tabs {
+        gap: 5px;
+    }
+    
+    .tab-button {
+        padding: 10px 15px;
+        font-size: 14px;
+    }
+}
